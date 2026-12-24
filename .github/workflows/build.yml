@@ -1,19 +1,80 @@
-name: Deploy Static Site
+name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
-  deploy:
+  build-android:
     runs-on: ubuntu-latest
+
+    env:
+      ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713' }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify files
-        run: ls -la
-        
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
 
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform and sync
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Inject AdMob App ID
+        run: |
+          node -e '
+            const fs = require("fs");
+            const appId = process.env.ADMOB_APP_ID;
+
+            const stringsPath = "android/app/src/main/res/values/strings.xml";
+            let stringsXml = fs.readFileSync(stringsPath, "utf8");
+            if (!stringsXml.includes("admob_app_id")) {
+              stringsXml = stringsXml.replace(
+                "</resources>",
+                `    <string name="admob_app_id">${appId}</string>\n</resources>`
+              );
+              fs.writeFileSync(stringsPath, stringsXml);
+            }
+
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let manifestXml = fs.readFileSync(manifestPath, "utf8");
+            if (!manifestXml.includes("com.google.android.gms.ads.APPLICATION_ID")) {
+              manifestXml = manifestXml.replace(
+                "</application>",
+                `        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id"/>\n    </application>`
+              );
+              fs.writeFileSync(manifestPath, manifestXml);
+            }
+          '
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: neon-stack-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+    
