@@ -30,6 +30,19 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Copy index.html into www folder
+        run: |
+          mkdir -p www
+          if [ -f "index.html" ]; then
+            cp index.html www/index.html
+          elif [ -f "Index.html" ]; then
+            cp Index.html www/index.html
+          else
+            echo "index.html not found in main folder"
+            ls -la
+            exit 1
+          fi
+
       - name: Add Android platform and sync
         run: |
           if [ ! -d "android" ]; then
@@ -76,5 +89,3 @@ jobs:
           name: neon-stack-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
-    
