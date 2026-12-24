@@ -1,0 +1,6 @@
+{
+  "appId": "com.neonstack.arena",
+  "appName": "Neon Stack",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
