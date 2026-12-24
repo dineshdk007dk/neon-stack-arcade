@@ -1,8 +1,9 @@
 {
   "appId": "com.dinesh.neonstack",
   "appName": "Neon Stack",
-  "webDir": "www",
+  "webDir": "webDir": "."
   "android": {
     "backgroundColor": "#090a0f"
   }
 }
+
