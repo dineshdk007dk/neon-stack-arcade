@@ -30,6 +30,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Create valid capacitor.config.json
+        run: |
+          ls -la
+          rm -f Capacitor.config.json
+          node -e 'const fs = require("fs"); fs.writeFileSync("capacitor.config.json", JSON.stringify({ appId: "com.dinesh.neonstack", appName: "Neon Stack", webDir: "www", android: { backgroundColor: "#090a0f" } }, null, 2));'
+          cat capacitor.config.json
+
       - name: Copy index.html into www folder
         run: |
           mkdir -p www
@@ -37,9 +44,15 @@ jobs:
             cp index.html www/index.html
           elif [ -f "Index.html" ]; then
             cp Index.html www/index.html
+          elif [ -f "www/index.html" ]; then
+            echo "Using existing www/index.html"
+          elif [ -f "Www/index.html" ]; then
+            cp Www/index.html www/index.html
+          elif [ -f "neon_stack.html" ]; then
+            cp neon_stack.html www/index.html
           else
-            echo "index.html not found in main folder"
-            ls -la
+            echo "Could not find index.html"
+            find . -maxdepth 3 -iname "*.html"
             exit 1
           fi
 
